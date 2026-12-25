@@ -1,7 +1,7 @@
 name: Clean Metadata
 
 on:
-  workflow_dispatch: # Это позволит вам запускать очистку кнопкой в любое время
+  workflow_dispatch:
 
 jobs:
   clean:
@@ -12,9 +12,27 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
 
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+
       - name: Install FFmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Run Cleaner
-        # Эта строчка просто проверяет, что всё работает
-        run: echo "Система готова. Загрузите видео с названием video.mp4 для очистки."
+        run: |
+          # Робот сам найдет первое попавшееся видео
+          VIDEO=$(find . -maxdepth 1 -name "*.mp4" ! -name "*_clean.mp4" | head -n 1)
+          if [ -z "$VIDEO" ]; then
+            echo "❌ Видеофайл .mp4 не найден! Пожалуйста, загрузите видео."
+            exit 1
+          fi
+          echo "Найдено видео: $VIDEO"
+          python metadata_cleaner.py "$VIDEO"
+
+      - name: Upload Clean Video
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleaned-video
+          path: "*_clean.mp4"

@@ -15,18 +15,30 @@ bot = telebot.TeleBot(TOKEN)
 def send_welcome(message):
     bot.reply_to(message, 
                  "🤖 Привет, Анатолий!\n\n"
-                 "Я готов очищать твои видео. Отправь мне файл (.mp4).")
+                 "Я твой облачный помощник по очистке видео.\n"
+                 "Отправь мне файл (.mp4) весом до 20 МБ.")
 
 @bot.message_handler(content_types=['video', 'document'])
 def handle_video(message):
-    msg = bot.reply_to(message, "⏳ Скачиваю видео из Telegram...")
     try:
-        # Получаем путь к файлу на серверах Telegram
+        # Проверяем размер файла в Telegram (лимит бесплатного API — 20 МБ)
+        file_size = 0
+        if message.video:
+            file_size = message.video.file_size
+        elif message.document:
+            file_size = message.document.file_size
+
+        if file_size > 20 * 1024 * 1024:
+            bot.reply_to(message, "❌ Файл слишком большой! Ограничение Telegram-бота — 20 МБ. Пожалуйста, сожмите видео перед отправкой.")
+            return
+
+        msg = bot.reply_to(message, "⏳ Скачиваю видео из Telegram...")
+        
         file_id = message.video.file_id if message.video else message.document.file_id
         file_info = bot.get_file(file_id)
         file_url = f"https://api.telegram.org/file/bot{TOKEN}/{file_info.file_path}"
         
-        # Скачиваем файл по прямой ссылке с таймаутом
+        # Скачиваем файл по прямой ссылке
         response = requests.get(file_url, stream=True, timeout=60)
         
         input_name = "input_video.mp4"
@@ -56,20 +68,9 @@ def handle_video(message):
                 os.remove(f)
                 
     except Exception as e:
-        bot.edit_message_text(f"❌ Произошла ошибка: {e}", message.chat.id, msg.message_id)
+        bot.reply_to(message, f"❌ Произошла ошибка: {e}")
 
 if __name__ == "__main__":
     print("Бот запущен и ожидает файлы...")
     bot.infinity_polling(timeout=60, long_polling_timeout=60)
-    @bot.message_handler(content_types=['video', 'document'])
-def handle_video(message):
-    try:
-        # Проверяем размер файла (в байтах: 20 МБ = 20 * 1024 * 1024)
-        file_size = message.video.file_size if message.video else message.document.file_size
-        if file_size > 20 * 1024 * 1024:
-            bot.reply_to(message, "❌ Файл слишком большой! Ограничение Telegram-бота — 20 МБ. Пожалуйста, сожмите видео перед отправкой.")
-            return
-
-        msg = bot.reply_to(message, "⏳ Скачиваю видео из Telegram...")
-        # ... остальной код скачивания и очистки ...        
-      
+           

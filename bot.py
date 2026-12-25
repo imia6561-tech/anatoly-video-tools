@@ -61,5 +61,15 @@ def handle_video(message):
 if __name__ == "__main__":
     print("Бот запущен и ожидает файлы...")
     bot.infinity_polling(timeout=60, long_polling_timeout=60)
-            
+    @bot.message_handler(content_types=['video', 'document'])
+def handle_video(message):
+    try:
+        # Проверяем размер файла (в байтах: 20 МБ = 20 * 1024 * 1024)
+        file_size = message.video.file_size if message.video else message.document.file_size
+        if file_size > 20 * 1024 * 1024:
+            bot.reply_to(message, "❌ Файл слишком большой! Ограничение Telegram-бота — 20 МБ. Пожалуйста, сожмите видео перед отправкой.")
+            return
+
+        msg = bot.reply_to(message, "⏳ Скачиваю видео из Telegram...")
+        # ... остальной код скачивания и очистки ...        
       
